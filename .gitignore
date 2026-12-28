@@ -1,0 +1,11 @@
+*.apk
+data/
+cache/
+*.db*
+*.sqlite*
+.env
+.env.*
+*token*
+__pycache__/
+*.pyc
+*.log
