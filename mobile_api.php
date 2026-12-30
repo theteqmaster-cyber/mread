@@ -67,6 +67,25 @@ function getMReadMobileDb(): PDO {
 }
 
 function getMReadMasterPassword(): string {
+    if (function_exists('gwQrMasterPassword')) {
+        $pw = gwQrMasterPassword();
+        if ($pw !== '') return $pw;
+    }
+    $envVal = getenv('GATEWAY_MASTER_PASSWORD');
+    if (is_string($envVal) && trim($envVal) !== '') {
+        return trim($envVal);
+    }
+    foreach (['/etc/mphatic-gateway.env', '/home/mphatic/.config/mphatic-gateway/gateway.env', '/var/www/html/.env'] as $envPath) {
+        if (!is_readable($envPath)) continue;
+        foreach ((array)@file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+            $line = trim($line);
+            if ($line === '' || $line[0] === '#') continue;
+            if (strpos($line, 'GATEWAY_MASTER_PASSWORD=') === 0) {
+                $val = trim(substr($line, strlen('GATEWAY_MASTER_PASSWORD=')), " \t\n\r\0\x0B\"'");
+                if ($val !== '') return $val;
+            }
+        }
+    }
     $guardPath = '/var/www/html/ci_guard.php';
     if (is_readable($guardPath)) {
         $src = (string)@file_get_contents($guardPath);
@@ -74,7 +93,7 @@ function getMReadMasterPassword(): string {
             return $m[1];
         }
     }
-    return 'wish2026';
+    return '';
 }
 
 function verifyMReadToken(PDO $pdo): ?array {
